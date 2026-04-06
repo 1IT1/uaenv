@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="topbar hero">
+  <div>
+    <div class="eyebrow">System Control Center</div>
+    <h1>⚙️ Professional Settings Console</h1>
+    <div class="muted">Edit branding, vessel identity, tactical presentation, feature toggles, and command appearance from one place.</div>
+  </div>
+  <div class="top-actions">
+    <a class="btn ghost" href="{{ url_for('index') }}">Back to Main Command</a>
+    <a class="btn primary" href="{{ url_for('report_pdf') }}">Preview Official PDF</a>
+  </div>
+</header>
+
+<section class="settings-pro-grid">
+  <form method="post" class="panel settings-form-panel settings-pro-form">
+    <div class="panel-title">Identity & Mission Branding</div>
+    <div class="admin-grid-2">
+      <div><label>System Name</label><input id="set_system_name" name="system_name" value="{{ settings.system_name }}"></div>
+      <div><label>System Version</label><input id="set_system_version" name="system_version" value="{{ settings.system_version }}"></div>
+      <div><label>Brand Owner</label><input id="set_brand_owner" name="brand_owner" value="{{ settings.brand_owner }}"></div>
+      <div><label>Brand Mark</label><input id="set_brand_mark" name="brand_mark" value="{{ settings.brand_mark }}"></div>
+      <div><label>Organization</label><input id="set_organization" name="organization" value="{{ settings.organization }}"></div>
+      <div><label>Vessel Label</label><input id="set_vessel_label" name="vessel_label" value="{{ settings.vessel_label }}"></div>
+      <div><label>PDF Classification</label><input id="set_pdf_classification" name="pdf_classification" value="{{ settings.pdf_classification }}"></div>
+      <div><label>Security Note</label><input id="set_security_note" name="security_note" value="{{ settings.security_note }}"></div>
+    </div>
+
+    <div class="panel-title top-gap">Command Messaging</div>
+    <div class="stack-form">
+      <div><label>Login Notice</label><textarea id="set_login_notice" name="login_notice" rows="3">{{ settings.login_notice }}</textarea></div>
+      <div><label>Main Command Motto</label><textarea id="set_command_motto" name="command_motto" rows="3">{{ settings.command_motto }}</textarea></div>
+      <div><label>Tactical Sector / Grid Label</label><input id="set_map_sector_label" name="map_sector_label" value="{{ settings.map_sector_label }}"></div>
+    </div>
+
+    <div class="panel-title top-gap">Theme & Colors</div>
+    <div class="admin-grid-2 settings-color-grid">
+      <div><label>Primary Accent</label><input id="set_accent_color" type="color" name="accent_color" value="{{ settings.accent_color }}"><div class="small muted">Primary neon glow used across cards and map.</div></div>
+      <div><label>Secondary Accent</label><input id="set_accent_color_2" type="color" name="accent_color_2" value="{{ settings.accent_color_2 }}"><div class="small muted">Secondary color for gauges and ready states.</div></div>
+      <div><label>Danger Color</label><input id="set_danger_color" type="color" name="danger_color" value="{{ settings.danger_color }}"><div class="small muted">Critical alerts and emergency color.</div></div>
+      <div><label>Theme Mode</label><select id="set_theme_mode" name="theme_mode">
+          <option value="navy" {% if settings.theme_mode == 'navy' %}selected{% endif %}>Navy Command</option>
+          <option value="combat" {% if settings.theme_mode == 'combat' %}selected{% endif %}>Combat Red</option>
+          <option value="deep" {% if settings.theme_mode == 'deep' %}selected{% endif %}>Deep Sea</option>
+      </select></div>
+    </div>
+
+    <div class="panel-title top-gap">Feature Toggles</div>
+    <div class="check-grid settings-toggle-grid">
+      <label class="check-item"><input type="checkbox" name="feature_simulation" {% if settings.feature_simulation == 'on' %}checked{% endif %}><span>Simulation Mode Module</span></label>
+      <label class="check-item"><input type="checkbox" name="feature_radar" {% if settings.feature_radar == 'on' %}checked{% endif %}><span>Advanced Tactical Map</span></label>
+      <label class="check-item"><input type="checkbox" name="feature_alert_sounds" {% if settings.feature_alert_sounds == 'on' %}checked{% endif %}><span>Sound & Warning Tones</span></label>
+      <label class="check-item"><input type="checkbox" name="feature_live_alerts" {% if settings.feature_live_alerts == 'on' %}checked{% endif %}><span>Live Alerts Center</span></label>
+      <label class="check-item"><input type="checkbox" name="feature_pdf" {% if settings.feature_pdf == 'on' %}checked{% endif %}><span>Official PDF Export</span></label>
+    </div>
+
+    <div class="row-actions top-gap">
+      <button class="btn primary glow-hover" type="submit">Save Professional Settings</button>
+      <a class="btn ghost" href="{{ url_for('settings_center') }}">Reload Page</a>
+    </div>
+  </form>
+
+  <div class="side-stack">
+    <div class="panel settings-preview-panel">
+      <div class="panel-title">Live Command Preview</div>
+      <div class="settings-preview-card">
+        <div class="settings-preview-top">
+          <div>
+            <div class="eyebrow" id="preview_org">{{ settings.organization }}</div>
+            <h3 id="preview_system_name">{{ settings.system_name }}</h3>
+            <div class="muted" id="preview_system_version">{{ settings.system_version }}</div>
+          </div>
+          <div class="chip good" id="preview_theme_mode">{{ settings.theme_mode|upper }}</div>
+        </div>
+        <div class="settings-preview-motto" id="preview_command_motto">{{ settings.command_motto }}</div>
+        <div class="settings-preview-grid">
+          <div class="stat-box emphasis"><span>Vessel</span><strong id="preview_vessel">{{ settings.vessel_label }}</strong></div>
+          <div class="stat-box"><span>Owner</span><strong id="preview_owner">{{ settings.brand_owner }}</strong></div>
+          <div class="stat-box"><span>Mark</span><strong id="preview_mark">{{ settings.brand_mark }}</strong></div>
+          <div class="stat-box"><span>Sector</span><strong id="preview_sector">{{ settings.map_sector_label }}</strong></div>
+        </div>
+        <div class="settings-swatch-row">
+          <span class="settings-swatch"><i id="swatch1" style="background:{{ settings.accent_color }}"></i>Primary</span>
+          <span class="settings-swatch"><i id="swatch2" style="background:{{ settings.accent_color_2 }}"></i>Secondary</span>
+          <span class="settings-swatch"><i id="swatch3" style="background:{{ settings.danger_color }}"></i>Danger</span>
+        </div>
+        <div class="small muted" id="preview_login_notice">{{ settings.login_notice }}</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Current Feature State</div>
+      <div class="report-list">
+        <div class="list-row"><div>Simulation Engine</div><span class="tag">{{ settings.feature_simulation|upper }}</span></div>
+        <div class="list-row"><div>Tactical Map</div><span class="tag">{{ settings.feature_radar|upper }}</span></div>
+        <div class="list-row"><div>Audio Alerts</div><span class="tag">{{ settings.feature_alert_sounds|upper }}</span></div>
+        <div class="list-row"><div>Live Alerts Center</div><span class="tag">{{ settings.feature_live_alerts|upper }}</span></div>
+        <div class="list-row"><div>PDF Export</div><span class="tag">{{ settings.feature_pdf|upper }}</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Operator Notes</div>
+      <div class="report-list">
+        <div class="list-row"><div>Use Settings once, not new builds</div><span class="tag">SMART CONTROL</span></div>
+        <div class="list-row"><div>Theme colors affect all pages</div><span class="tag">GLOBAL</span></div>
+        <div class="list-row"><div>Branding updates affect PDF cover</div><span class="tag">SYNCED</span></div>
+        <div class="list-row"><div>Feature toggles reduce clutter</div><span class="tag">MODULAR</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const bindMap = [
+    ['set_system_name','preview_system_name'],
+    ['set_system_version','preview_system_version'],
+    ['set_brand_owner','preview_owner'],
+    ['set_brand_mark','preview_mark'],
+    ['set_organization','preview_org'],
+    ['set_vessel_label','preview_vessel'],
+    ['set_command_motto','preview_command_motto'],
+    ['set_login_notice','preview_login_notice'],
+    ['set_map_sector_label','preview_sector']
+  ];
+  bindMap.forEach(([source,target]) => {
+    const s = document.getElementById(source);
+    const t = document.getElementById(target);
+    if (!s || !t) return;
+    const sync = () => t.textContent = s.value;
+    s.addEventListener('input', sync);
+    sync();
+  });
+  const themeSelect = document.getElementById('set_theme_mode');
+  const themeBadge = document.getElementById('preview_theme_mode');
+  if (themeSelect && themeBadge) themeSelect.addEventListener('change', () => themeBadge.textContent = themeSelect.value.toUpperCase());
+  [['set_accent_color','swatch1'],['set_accent_color_2','swatch2'],['set_danger_color','swatch3']].forEach(([source,target]) => {
+    const s = document.getElementById(source);
+    const t = document.getElementById(target);
+    if (!s || !t) return;
+    const sync = () => t.style.background = s.value;
+    s.addEventListener('input', sync);
+    sync();
+  });
+});
+</script>
+{% endblock %}

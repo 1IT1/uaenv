@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="topbar hero">
+  <div>
+    <div class="eyebrow">Simulation Control</div>
+    <h1>🎮 Tactical Scenario Console</h1>
+    <div class="muted">Offline-ready training scenarios for command presentation and operational rehearsal.</div>
+  </div>
+  <div class="top-actions">
+    <div class="chip {% if sim_state.enabled %}high{% else %}good{% endif %}">Simulation {{ 'ON' if sim_state.enabled else 'OFF' }}</div>
+    <a class="btn ghost" href="{{ url_for('index') }}">Back to Main</a>
+  </div>
+</header>
+
+<section class="hero-grid v7-grid">
+  <div class="panel flagship tactical-wide">
+    <div class="panel-title">Advanced Tactical Map</div>
+    <canvas id="tacticalMap" class="tactical-canvas" width="980" height="460" data-contacts='{{ data.tactical_map.contacts|tojson|safe }}' data-range="{{ data.tactical_map.range_nm }}"></canvas>
+    <div class="radar-meta">
+      <span>Scenario <strong id="simLabelInline">{{ sim_state.label }}</strong></span>
+      <span>Range {{ data.tactical_map.range_nm }} nm</span>
+      <span>{{ data.tactical_map.grid_label }}</span>
+    </div>
+  </div>
+  <div class="side-stack">
+    <div class="panel sim-status-box {% if sim_state.enabled %}sim-active{% endif %}">
+      <div class="panel-title">Simulation Status</div>
+      <div class="metric"><span>Current Mode</span><strong id="simStateTitle">{{ sim_state.label }}</strong></div>
+      <div class="muted" id="simStateMessage">{{ sim_state.message }}</div>
+      <div class="command-buttons">
+        <button class="btn danger sim-trigger" data-scenario="standby">Reset to Standby</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Live Scenario Effects</div>
+      <div class="report-list">
+        <div class="list-row"><div>Threat Level</div><span class="tag" id="simThreat">{{ data.summary.threat_level }}</span></div>
+        <div class="list-row"><div>Mission Mode</div><span class="tag" id="simMission">{{ data.summary.mission_mode }}</span></div>
+        <div class="list-row"><div>Open Alerts</div><span class="tag" id="simAlerts">{{ data.summary.alerts }}</span></div>
+        <div class="list-row"><div>System State</div><span class="tag" id="simSystemState">{{ data.summary.system_state }}</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sim-grid">
+  {% for key, cfg in scenarios.items() if key != 'standby' %}
+  <div class="panel sim-card" data-scenario-card="{{ key }}">
+    <div class="panel-title">{{ cfg.label }}</div>
+    <p class="muted">{{ cfg.message }}</p>
+    <div class="command-buttons">
+      <button class="btn primary sim-trigger" data-scenario="{{ key }}">Activate</button>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="threeway">
+  <div class="panel">
+    <div class="panel-title">Scenario Contacts</div>
+    <div class="table-wrap">
+      <table id="contactTable">
+        <tr><th>ID</th><th>Type</th><th>Bearing</th><th>Distance</th><th>Threat</th></tr>
+        {% for c in data.tactical_map.contacts %}
+        <tr><td>{{ c.id }}</td><td>{{ c.type }}</td><td>{{ c.bearing }}°</td><td>{{ c.distance_nm }} nm</td><td>{{ c.threat|upper }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Scenario Alert Snapshot</div>
+    <div class="alert-list" id="simAlertList">
+      {% for alert in data.alerts[:6] %}
+      <div class="alert-card {{ alert.severity }}"><div><div class="small">{{ alert.source }}</div><div>{{ alert.message }}</div></div><span class="tag">{{ alert.severity|upper }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Effects & Audio</div>
+    <div class="report-list">
+      <div class="list-row"><div>Radar Sweep</div><span class="tag">ACTIVE</span></div>
+      <div class="list-row"><div>Threat Rings</div><span class="tag">ACTIVE</span></div>
+      <div class="list-row"><div>Motion Trails</div><span class="tag">ACTIVE</span></div>
+      <div class="list-row"><div>Alert Audio</div><span class="tag" id="audioStateTag">{{ 'ON' if not false else 'ON' }}</span></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  initSoundSystem();
+  startPolling();
+  startTacticalMap('tacticalMap', {advanced: true});
+  initSimulationControls();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,168 @@
+
+{% extends "base.html" %}
+{% block content %}
+<header class="topbar">
+  <div>
+    <div class="eyebrow">Crew System / Military Watch Logic</div>
+    <h1>🧑‍✈️ Crew Management, Watch States & Auto Distribution</h1>
+    <div class="muted">Watch state is controlled by the Commander or XO. Crew can be entered manually, then distributed automatically by primary and secondary skills.</div>
+  </div>
+  <div class="top-actions">
+    <div class="chip good">Ready {{ data.summary.crew_ready }}/{{ data.summary.crew_total }}</div>
+    <div class="chip">{{ data.summary.watch_state }}</div>
+    <div class="chip">Readiness {{ data.watch.readiness }}%</div>
+    <a class="btn ghost" href="{{ url_for('report_pdf') }}">Export Command PDF</a>
+  </div>
+</header>
+
+<style>
+.crew-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}.subgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.mini{font-size:12px;opacity:.8}.pillrow{display:flex;flex-wrap:wrap;gap:8px}.danger-text{color:var(--danger)}.crew-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.crew-form .full{grid-column:1/-1}.input,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(5,12,18,.7);color:#eef6fb}.watch-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.watch-card{padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(5,12,18,.5)}.watch-card.active{outline:2px solid var(--accent)}.shift-board{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.shift-col{background:rgba(5,12,18,.52);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px}.crew-tag{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);font-size:12px;margin-top:4px}.status-secondary{color:#ffd56e}.status-primary{color:#68ffaf}@media (max-width:1200px){.crew-grid,.subgrid,.shift-board,.watch-buttons,.crew-form{grid-template-columns:1fr}}</style>
+
+<section class="crew-grid">
+  <div class="side-stack">
+    <div class="panel tactical">
+      <div class="panel-title">Watch State Control</div>
+      <div class="subgrid">
+        {% for code, cfg in watch_states.items() %}
+        <form method="post" action="{{ url_for('set_watch_state_route') }}" class="watch-card {% if state_key == code %}active{% endif %}">
+          <input type="hidden" name="state" value="{{ code }}">
+          <div class="eyebrow">{{ cfg.code }}</div>
+          <h3>{{ cfg.label }}</h3>
+          <div class="mini">{{ cfg.description }}</div>
+          <div class="crew-tag">{{ cfg.hours }}</div>
+          {% if current_user.role in ['Commander', 'Executive Officer'] %}
+          <div style="margin-top:12px"><button class="btn" type="submit">Apply</button></div>
+          {% else %}
+          <div style="margin-top:12px" class="mini">Controlled by Commander / XO</div>
+          {% endif %}
+        </form>
+        {% endfor %}
+      </div>
+      <div style="margin-top:12px" class="pillrow">
+        <span class="crew-tag">Current: {{ watch_cfg.label }}</span>
+        <span class="crew-tag">Controller: Commander / XO</span>
+        <span class="crew-tag">Assigned: {{ data.watch.assigned }}</span>
+        <span class="crew-tag">Unavailable: {{ data.watch.unavailable }}</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Manual Crew Entry</div>
+      <form method="post" action="{{ url_for('add_crew_member') }}" class="crew-form">
+        <div><label>Name</label><input class="input" name="name" required></div>
+        <div><label>Service Number</label><input class="input" name="service_number"></div>
+        <div><label>Rank</label><input class="input" name="rank" placeholder="Lt. / PO / CPO / Operator"></div>
+        <div><label>Role / Profession</label><input class="input" name="role" placeholder="Signals Operator / Engineering Watch"></div>
+        <div><label>Primary Section</label>
+          <select name="primary_section">
+            {% for key, meta in section_meta.items() %}<option value="{{ key }}">{{ meta.title }}</option>{% endfor %}
+          </select>
+        </div>
+        <div><label>Secondary Skills</label><input class="input" name="secondary_sections" placeholder="communications, cic"></div>
+        <div><label>Skill Level</label>
+          <select name="skill_level">
+            <option>Expert</option><option>Advanced</option><option selected>Primary</option><option>Secondary</option><option>Basic</option>
+          </select>
+        </div>
+        <div><label>Availability</label>
+          <select name="availability">
+            <option selected>Available</option><option>Ready</option><option>Rest</option><option>Leave</option><option>Mission</option><option>Unavailable</option>
+          </select>
+        </div>
+        <div><label><input type="checkbox" name="flexible" checked> Flexible Assignment</label></div>
+        <div><label><input type="checkbox" name="can_lead"> Can Lead Watch</label></div>
+        <div class="full pillrow">
+          <button class="btn" type="submit">Add Crew Member</button>
+          <form method="post" action="{{ url_for('auto_distribute_route') }}"></form>
+          <button class="btn ghost" type="submit" formaction="{{ url_for('auto_distribute_route') }}" formmethod="post">Auto Distribute</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Readiness & Manning Summary</div>
+      <div class="subgrid">
+        <div class="watch-card"><div class="eyebrow">Readiness</div><h3>{{ data.watch.readiness }}%</h3><div class="mini">Based on section requirements for the current state</div></div>
+        <div class="watch-card"><div class="eyebrow">Crew Total</div><h3>{{ data.summary.crew_total }}</h3><div class="mini">Total crew loaded into roster</div></div>
+        <div class="watch-card"><div class="eyebrow">Ready / On Watch</div><h3>{{ data.summary.crew_ready }}</h3><div class="mini">Crew currently available for tasking</div></div>
+      </div>
+      <div style="margin-top:12px" class="report-list">
+        {% for key, count in section_counts.items() %}
+        <div class="list-row"><div>{{ section_meta[key].title }}</div><span class="tag">{{ count }} crew</span></div>
+        {% endfor %}
+      </div>
+      {% if data.watch.section_gaps %}
+      <div style="margin-top:12px">
+        <div class="eyebrow danger-text">Section gaps</div>
+        <div class="pillrow">
+          {% for key, count in data.watch.section_gaps.items() %}
+          <span class="crew-tag danger-text">{{ section_meta[key].title }}: {{ count }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="side-stack">
+    <div class="panel">
+      <div class="panel-title">Watchboard Distribution</div>
+      <div class="shift-board">
+        {% for shift_name, total in data.watch.by_shift.items() %}
+        <div class="shift-col">
+          <div class="eyebrow">{{ shift_name }}</div>
+          <h3>{{ total }} assigned</h3>
+          <div class="report-list">
+            {% for row in crew_rows if row.shift == shift_name %}
+            <div class="list-row">
+              <div>
+                <div>{{ row.name }}</div>
+                <div class="small">{{ row.rank }} · {{ row.role }}</div>
+                <div class="small">{{ section_meta[row.section].title }}</div>
+              </div>
+              <span class="tag {% if row.assignment_basis == 'Secondary' %}status-secondary{% else %}status-primary{% endif %}">{{ row.assignment_basis }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Full Crew Roster</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Name</th><th>Rank</th><th>Profession</th><th>Primary</th><th>Secondary</th><th>Shift</th><th>Assigned</th><th>Status</th></tr>
+          {% for row in crew_rows %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td>{{ row.rank }}</td>
+            <td>{{ row.role }}</td>
+            <td>{{ section_meta[row.primary_section].title if row.primary_section in section_meta else row.primary_section }}</td>
+            <td>{{ row.secondary_sections|join(', ') if row.secondary_sections else '-' }}</td>
+            <td>{{ row.shift }}</td>
+            <td>{{ section_meta[row.section].title if row.section in section_meta else row.section }} <span class="small">({{ row.assignment_basis }})</span></td>
+            <td>{{ row.status }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+    </div>
+
+    {% if data.watch.gaps %}
+    <div class="panel tactical">
+      <div class="panel-title">Critical Gaps</div>
+      <div class="report-list">
+        {% for gap in data.watch.gaps %}
+        <div class="list-row"><div>{{ gap.shift }} · {{ section_meta[gap.section].title }}</div><span class="tag danger-text">Gap</span></div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded', () => { initSoundSystem(); startPolling(); });</script>
+{% endblock %}

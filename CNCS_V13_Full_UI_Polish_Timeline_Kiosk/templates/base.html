@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ branding.system_name }} - {{ branding.system_version }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>:root{--accent: {{ settings.accent_color if settings else "#3ce8ff" }}; --accent2: {{ settings.accent_color_2 if settings else "#68ffaf" }}; --danger: {{ settings.danger_color if settings else "#ff6288" }};}</style>
+</head>
+<body class="{% if emergency_mode %}emergency-active{% endif %} theme-{{ settings.theme_mode if settings else "navy" }}" data-emergency="{{ '1' if emergency_mode else '0' }}" data-sound-default="{{ settings.feature_alert_sounds if settings else "on" }}">
+  <div class="shell">
+    {% if current_user %}
+    <aside class="sidebar">
+      <div class="brand brand-card">
+        <img class="brand-logo" src="{{ url_for('static', filename='branding/cncs_logo.svg') }}" alt="CNCS logo">
+        <div class="brand-text">
+          <div class="eyebrow">{{ branding.organization }}</div>
+          <div class="brand-title">{{ branding.brand_mark }}</div>
+          <div class="brand-owner">{{ branding.brand_owner }}</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <a href="{{ url_for('index') }}">Main Command</a>
+        <a href="{{ url_for('alerts_center') }}">Global Alerts</a>
+        <a href="{{ url_for('crew_center') }}">Crew System</a>
+        <a href="{{ url_for('simulation_center') }}">Simulation Mode</a>
+        {% for sec in current_user.sections %}
+        <a href="{{ url_for('section', name=sec) }}">{{ section_meta[sec].title }}</a>
+        {% endfor %}
+        {% if can('manage_roles') or can('view_audit') %}<a href="{{ url_for('permissions_center') }}">Role Permissions</a>{% endif %}
+        {% if can('manage_roles') %}<a href="{{ url_for('settings_center') }}">System Settings</a>{% endif %}
+        <a href="{{ url_for('report_pdf') }}">Official Command PDF</a>
+      </nav>
+      <div class="profile-card">
+        <div class="small">SIGNED IN</div>
+        <strong>{{ current_user.display_name }}</strong>
+        <div class="muted">Role: {{ current_user.role }}</div>
+        <div class="muted">Sections: {{ current_user.sections|length }}</div>
+        <div class="muted">Access: {{ current_user.description }}</div>
+        <div class="muted">Owner: {{ branding.brand_owner }}</div>
+        <div class="profile-actions">
+        <button class="btn ghost" id="soundToggle" type="button">🔊 Sound ON</button>
+        <button class="btn ghost" id="kioskToggle" type="button">⛶ Kiosk Mode</button>
+        </div>
+        <div class="small muted">Sim: <span id="simStateBadge">{{ "ON" if current_user and session.get("simulation_enabled") else "OFF" }}</span></div>
+        <div class="small muted">View: <span id="kioskStateBadge">WINDOWED</span></div>
+        <a class="btn ghost" href="{{ url_for('logout') }}">Logout</a>
+      </div>
+    </aside>
+    {% endif %}
+    <main class="content {% if not current_user %}full{% endif %}">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

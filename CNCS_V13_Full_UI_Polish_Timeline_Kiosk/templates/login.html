@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="login-screen-v10">
+  <div class="panel login-panel v10-card">
+    <div class="login-brand-top v10-brand">
+      <img class="login-logo" src="{{ url_for('static', filename='branding/cncs_logo.svg') }}" alt="CNCS logo">
+      <div>
+        <div class="eyebrow">{{ branding.organization }}</div>
+        <h1>{{ branding.system_name }}</h1>
+        <p class="muted">{{ branding.system_version }} · Prepared for {{ branding.brand_owner }}</p>
+      </div>
+    </div>
+
+    <div class="status-strip">
+      <span class="tag">SECURE LOGIN</span>
+      <span class="tag">DATABASE ONLINE</span>
+      <span class="tag">PDF READY</span>
+    </div>
+
+    <p class="muted login-copy">{{ settings.login_notice }}</p>
+
+    <form method="post" class="stack-form v10-form">
+      <label>Username</label>
+      <input name="username" placeholder="commander" required>
+      <label>Password</label>
+      <input name="password" type="password" placeholder="P252" required>
+      <button class="btn primary wide glow-hover" type="submit">Enter Command System</button>
+    </form>
+
+    <details class="demo-accounts-box" open>
+      <summary>Demo Accounts</summary>
+      <div class="table-wrap compact-table">
+        <table>
+          <tr><th>User</th><th>Role</th><th>Access Scope</th><th>Password</th></tr>
+          {% for username, user in users.items() %}
+          <tr><td>{{ username }}</td><td>{{ user.role }}</td><td>{{ role_config[user.role].sections|length }} sections</td><td>{{ user.password }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <div class="panel login-command-stage v10-card flagship tactical-wide">
+    <div class="panel-title">Command Preview</div>
+    <div class="command-stage-head">
+      <div>
+        <div class="small">TACTICAL OVERVIEW</div>
+        <h3>Operational Surface Picture</h3>
+      </div>
+      <div class="status-strip tight">
+        <span class="tag">LIVE SWEEP</span>
+        <span class="tag">SECTOR P252</span>
+      </div>
+    </div>
+    <canvas id="loginPreviewMap" class="tactical-canvas login-map" width="900" height="520" data-range="8" data-contacts='[
+      {"id":"F-12","bearing":320,"distance_nm":1.3,"type":"Friendly Patrol","threat":"normal","speed_kt":14,"heading":85},
+      {"id":"U-04","bearing":38,"distance_nm":3.2,"type":"Unknown Surface","threat":"warning","speed_kt":21,"heading":228},
+      {"id":"H-09","bearing":82,"distance_nm":5.1,"type":"Hostile Fast Surface","threat":"critical","speed_kt":38,"heading":251},
+      {"id":"A-21","bearing":145,"distance_nm":6.4,"type":"Air Contact","threat":"warning","speed_kt":120,"heading":290}
+    ]'></canvas>
+    <div class="radar-meta strong">
+      <span>Range 8 nm</span>
+      <span>4 active contacts</span>
+      <span>{{ settings.map_sector_label }}</span>
+    </div>
+    <div class="login-overlay-cards">
+      <div class="stat-box emphasis"><span>Threat State</span><strong>TRACKING</strong></div>
+      <div class="stat-box"><span>Owner</span><strong>{{ branding.brand_owner }}</strong></div>
+      <div class="stat-box"><span>System Core</span><strong>ONLINE</strong></div>
+      <div class="stat-box"><span>Audio & Alerts</span><strong>ARMED</strong></div>
+    </div>
+  </div>
+
+  <div class="panel login-side-status v10-card">
+    <div class="panel-title">Command Status</div>
+    <div class="report-list login-status-stack">
+      <div class="list-row"><div>Database Core</div><span class="tag success">ONLINE</span></div>
+      <div class="list-row"><div>Alert Bus</div><span class="tag">LIVE</span></div>
+      <div class="list-row"><div>Simulation Engine</div><span class="tag">READY</span></div>
+      <div class="list-row"><div>Tactical Renderer</div><span class="tag">ACTIVE</span></div>
+      <div class="list-row"><div>PDF Export</div><span class="tag">CLASSIFIED</span></div>
+      <div class="list-row"><div>Permissions Matrix</div><span class="tag">ENFORCED</span></div>
+    </div>
+    <div class="panel-title top-gap">Quick Access Roles</div>
+    <div class="mini-grid role-chips-grid">
+      <div class="stat-box slim-box"><span>Commander</span><strong>6 SEC</strong></div>
+      <div class="stat-box slim-box"><span>XO</span><strong>6 SEC</strong></div>
+      <div class="stat-box slim-box"><span>CIC</span><strong>1 SEC</strong></div>
+      <div class="stat-box slim-box"><span>Engineer</span><strong>1 SEC</strong></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  startTacticalMap('loginPreviewMap', {advanced: true, cinematic: true});
+});
+</script>
+{% endblock %}

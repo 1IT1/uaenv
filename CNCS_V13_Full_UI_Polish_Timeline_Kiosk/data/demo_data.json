@@ -1,0 +1,360 @@
+{
+  "vessel": "P252",
+  "summary": {
+    "threat_level": "MEDIUM",
+    "system_state": "ACTIVE",
+    "crew_ready": 11,
+    "crew_total": 14
+  },
+  "alerts": [
+    {
+      "source": "CIC",
+      "message": "Unknown surface contact detected",
+      "severity": "critical"
+    },
+    {
+      "source": "Engineering",
+      "message": "Fresh water below 60%",
+      "severity": "warning"
+    },
+    {
+      "source": "Communications",
+      "message": "Bridge radio signal fluctuating",
+      "severity": "warning"
+    },
+    {
+      "source": "Missile",
+      "message": "Control authority synced with CIC",
+      "severity": "info"
+    }
+  ],
+  "sections": {
+    "bridge": {
+      "status": "OPERATIONAL",
+      "watch_shift": "Shift 2",
+      "bridge_ring": "Active",
+      "observation_reports": [
+        {
+          "time": "21:14",
+          "report": "Unknown light source at bearing 043",
+          "risk": "Medium"
+        },
+        {
+          "time": "21:26",
+          "report": "Surface movement detected starboard side",
+          "risk": "High"
+        }
+      ],
+      "communications_status": "Stable",
+      "navigation_status": "GPS Active / Course Stable",
+      "faults": [
+        {
+          "name": "Night binocular calibration",
+          "state": "Open",
+          "level": "Low"
+        }
+      ]
+    },
+    "communications": {
+      "status": "DEGRADED",
+      "signal": 73,
+      "devices": [
+        {
+          "name": "Radio 1",
+          "state": "Online",
+          "signal": 92
+        },
+        {
+          "name": "LoRa Node",
+          "state": "Online",
+          "signal": 67
+        },
+        {
+          "name": "Bridge Link",
+          "state": "Weak",
+          "signal": 43
+        }
+      ],
+      "link_states": [
+        {
+          "target": "Bridge",
+          "state": "Weak",
+          "latency": "185ms"
+        },
+        {
+          "target": "CIC",
+          "state": "Stable",
+          "latency": "42ms"
+        },
+        {
+          "target": "Command",
+          "state": "Stable",
+          "latency": "58ms"
+        }
+      ],
+      "important_messages": [
+        {
+          "time": "21:30",
+          "message": "Signal loss recovered on channel B",
+          "severity": "Warning"
+        },
+        {
+          "time": "21:35",
+          "message": "Broadcast acknowledged by CIC",
+          "severity": "Info"
+        }
+      ],
+      "faults": [
+        {
+          "name": "Intermittent radio drop",
+          "state": "Investigating",
+          "level": "Medium"
+        }
+      ]
+    },
+    "engineering": {
+      "status": "OPERATIONAL",
+      "fuel": 68,
+      "oil": 82,
+      "fresh_water": 57,
+      "engine_temp": 87,
+      "engine_status": "Normal",
+      "generator_status": "Online / Stable Load",
+      "reports": [
+        {
+          "time": "20:10",
+          "text": "Engine room inspection complete",
+          "state": "Normal"
+        },
+        {
+          "time": "21:05",
+          "text": "Fresh water consumption increasing",
+          "state": "Monitor"
+        }
+      ],
+      "faults": [
+        {
+          "name": "Fresh water level low threshold warning",
+          "state": "Open",
+          "level": "Medium"
+        }
+      ]
+    },
+    "gun": {
+      "status": "READY",
+      "ammo_count": 120,
+      "mode": "Standby",
+      "stabilization": "Locked",
+      "faults": [
+        {
+          "name": "Barrel temp sensor check due",
+          "state": "Scheduled",
+          "level": "Low"
+        }
+      ],
+      "fault_log": [
+        {
+          "time": "18:20",
+          "fault": "Servo response lag",
+          "resolved": "Yes"
+        },
+        {
+          "time": "20:45",
+          "fault": "Calibration warning",
+          "resolved": "Yes"
+        }
+      ]
+    },
+    "cic": {
+      "status": "TRACKING",
+      "systems": [
+        {
+          "name": "Radar",
+          "state": "Operational"
+        },
+        {
+          "name": "Tracking",
+          "state": "Operational"
+        },
+        {
+          "name": "Main Display",
+          "state": "Operational"
+        },
+        {
+          "name": "Sensor Array",
+          "state": "Degraded"
+        }
+      ],
+      "tracks": [
+        {
+          "id": "T-01",
+          "type": "Unknown",
+          "range": "3.2 km",
+          "status": "Warning"
+        },
+        {
+          "id": "T-02",
+          "type": "Friendly",
+          "range": "1.1 km",
+          "status": "Normal"
+        },
+        {
+          "id": "T-03",
+          "type": "Fast Surface",
+          "range": "5.4 km",
+          "status": "Critical"
+        }
+      ],
+      "reports": [
+        {
+          "time": "20:30",
+          "text": "Unknown track established",
+          "state": "Warning"
+        },
+        {
+          "time": "21:10",
+          "text": "Track T-03 speed increasing",
+          "state": "Critical"
+        }
+      ]
+    },
+    "missile": {
+      "status": "READY",
+      "operational_state": "Safe / Ready",
+      "inventory": 6,
+      "section_state": "Secure",
+      "control_transfer": "Transferred to CIC",
+      "confirm_control": true
+    }
+  },
+  "tactical_map": {
+    "range_nm": 6,
+    "grid_label": "NORTH APPROACH",
+    "contacts": [
+      {
+        "id": "C-01",
+        "bearing": 43,
+        "distance_nm": 2.4,
+        "type": "Unknown Surface",
+        "threat": "warning",
+        "speed_kt": 18
+      },
+      {
+        "id": "F-12",
+        "bearing": 312,
+        "distance_nm": 1.1,
+        "type": "Friendly Patrol",
+        "threat": "normal",
+        "speed_kt": 12
+      },
+      {
+        "id": "C-07",
+        "bearing": 118,
+        "distance_nm": 4.8,
+        "type": "Fast Surface",
+        "threat": "critical",
+        "speed_kt": 31
+      }
+    ]
+  },
+  "crew": [
+    {
+      "name": "Lt. Saeed Al Mansoori",
+      "role": "Duty Officer",
+      "section": "bridge",
+      "shift": "Alpha",
+      "status": "On Watch"
+    },
+    {
+      "name": "PO Ahmed Al Kaabi",
+      "role": "Bridge Watch",
+      "section": "bridge",
+      "shift": "Alpha",
+      "status": "On Watch"
+    },
+    {
+      "name": "CPO Rashid Al Marzouqi",
+      "role": "Communications Chief",
+      "section": "communications",
+      "shift": "Alpha",
+      "status": "On Watch"
+    },
+    {
+      "name": "LS Hamad Al Dhaheri",
+      "role": "Signals Operator",
+      "section": "communications",
+      "shift": "Bravo",
+      "status": "Standby"
+    },
+    {
+      "name": "Lt. Eng. Salem Al Falahi",
+      "role": "Chief Engineer",
+      "section": "engineering",
+      "shift": "Alpha",
+      "status": "On Watch"
+    },
+    {
+      "name": "PO Khalid Al Ketbi",
+      "role": "Engineering Watch",
+      "section": "engineering",
+      "shift": "Bravo",
+      "status": "Maintenance"
+    },
+    {
+      "name": "Lt. Mariam Al Suwaidi",
+      "role": "CIC Supervisor",
+      "section": "cic",
+      "shift": "Alpha",
+      "status": "On Watch"
+    },
+    {
+      "name": "PO Nasser Al Shamsi",
+      "role": "CIC Operator",
+      "section": "cic",
+      "shift": "Alpha",
+      "status": "Tracking"
+    },
+    {
+      "name": "Lt. Yousef Al Mazrouei",
+      "role": "Weapons Officer",
+      "section": "gun",
+      "shift": "Bravo",
+      "status": "Ready"
+    },
+    {
+      "name": "PO Juma Al Hammadi",
+      "role": "Weapons Operator",
+      "section": "missile",
+      "shift": "Bravo",
+      "status": "Ready"
+    },
+    {
+      "name": "Medic A. Al Neyadi",
+      "role": "Support",
+      "section": "bridge",
+      "shift": "Charlie",
+      "status": "Available"
+    },
+    {
+      "name": "Tech M. Al Ameri",
+      "role": "Systems Tech",
+      "section": "communications",
+      "shift": "Charlie",
+      "status": "Available"
+    },
+    {
+      "name": "FM Ali Al Baloushi",
+      "role": "Fire Team",
+      "section": "gun",
+      "shift": "Charlie",
+      "status": "Standby"
+    },
+    {
+      "name": "FM Noor Al Shamsi",
+      "role": "Damage Control",
+      "section": "engineering",
+      "shift": "Charlie",
+      "status": "Available"
+    }
+  ]
+}

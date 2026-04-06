@@ -1,0 +1,111 @@
+
+{% extends "base.html" %}
+{% block content %}
+<header class="topbar">
+  <div>
+    <div class="eyebrow">Section Control</div>
+    <h1>{{ section_icon }} {{ section_title }} — Vessel {{ data.vessel }}</h1>
+  </div>
+  <div class="top-actions">
+    <a class="btn ghost" href="{{ url_for('report_pdf', scope=section_name) }}">Export Section PDF</a>
+    <a class="btn ghost" href="{{ url_for('index') }}">Back to Main</a>
+    <div class="chip good">{{ section_data.status }}</div>
+  </div>
+</header>
+
+<div class="two-col">
+  <div class="side-stack">
+    {% if section_name == 'bridge' %}
+      <div class="panel"><div class="panel-title">Bridge Operations</div>
+        <div class="info-row"><span>Watch Shift</span><strong>{{ section_data.watch_shift }}</strong></div>
+        <div class="info-row"><span>Bridge Ring</span><strong>{{ section_data.bridge_ring }}</strong></div>
+        <div class="info-row"><span>Comms</span><strong>{{ section_data.communications_status }}</strong></div>
+        <div class="info-row"><span>Navigation</span><strong>{{ section_data.navigation_status }}</strong></div>
+      </div>
+      <div class="panel"><div class="panel-title">Observation Reports</div>
+        <div class="table-wrap"><table><tr><th>Time</th><th>Report</th><th>Risk</th></tr>{% for r in section_data.observation_reports %}<tr><td>{{ r.time }}</td><td>{{ r.report }}</td><td>{{ r.risk }}</td></tr>{% endfor %}</table></div>
+      </div>
+    {% elif section_name == 'communications' %}
+      <div class="panel"><div class="panel-title">Device Status</div>
+        <div class="table-wrap"><table><tr><th>Device</th><th>Status</th><th>Signal</th></tr>{% for d in section_data.devices %}<tr><td>{{ d.name }}</td><td>{{ d.state }}</td><td>{{ d.signal }}%</td></tr>{% endfor %}</table></div>
+      </div>
+      <div class="panel"><div class="panel-title">Connection Verification</div>
+        <div class="table-wrap"><table><tr><th>Target</th><th>Status</th><th>Latency</th></tr>{% for d in section_data.link_states %}<tr><td>{{ d.target }}</td><td>{{ d.state }}</td><td>{{ d.latency }}</td></tr>{% endfor %}</table></div>
+      </div>
+    {% elif section_name == 'engineering' %}
+      <div class="panel"><div class="panel-title">Resource Levels</div>
+        <div class="meter-row"><span>Fuel</span><div class="meter"><div style="width:{{ section_data.fuel }}%"></div></div><strong>{{ section_data.fuel }}%</strong></div>
+        <div class="meter-row"><span>Oil</span><div class="meter"><div style="width:{{ section_data.oil }}%"></div></div><strong>{{ section_data.oil }}%</strong></div>
+        <div class="meter-row"><span>Fresh Water</span><div class="meter"><div style="width:{{ section_data.fresh_water }}%"></div></div><strong>{{ section_data.fresh_water }}%</strong></div>
+      </div>
+      <div class="panel"><div class="panel-title">Engine & Generator</div>
+        <div class="info-row"><span>Engine Temperature</span><strong>{{ section_data.engine_temp }}°C</strong></div>
+        <div class="info-row"><span>Engine Status</span><strong>{{ section_data.engine_status }}</strong></div>
+        <div class="info-row"><span>Generator Status</span><strong>{{ section_data.generator_status }}</strong></div>
+      </div>
+    {% elif section_name == 'gun' %}
+      <div class="panel"><div class="panel-title">Operational State</div>
+        <div class="info-row"><span>Mode</span><strong>{{ section_data.mode }}</strong></div>
+        <div class="info-row"><span>Stabilization</span><strong>{{ section_data.stabilization }}</strong></div>
+        <div class="info-row"><span>Ammo Count</span><strong>{{ section_data.ammo_count }}</strong></div>
+      </div>
+      <div class="panel"><div class="panel-title">Faults</div>
+        <div class="table-wrap"><table><tr><th>Name</th><th>Status</th><th>Level</th></tr>{% for f in section_data.faults %}<tr><td>{{ f.name }}</td><td>{{ f.state }}</td><td>{{ f.level }}</td></tr>{% endfor %}</table></div>
+      </div>
+    {% elif section_name == 'cic' %}
+      <div class="panel tactical tactical-wide"><div class="panel-title">Advanced Tactical Plot</div><canvas id="tacticalMap" class="tactical-canvas" width="760" height="360" data-contacts='{{ data.tactical_map.contacts|tojson|safe }}' data-range="{{ data.tactical_map.range_nm }}"></canvas><div class="radar-meta"><span>Contacts {{ data.tactical_map.contacts|length }}</span><span>Range {{ data.tactical_map.range_nm }} nm</span><span>{{ data.tactical_map.grid_label }}</span></div></div>
+      <div class="panel"><div class="panel-title">System Status</div>
+        <div class="table-wrap"><table><tr><th>System</th><th>Status</th></tr>{% for s in section_data.systems %}<tr><td>{{ s.name }}</td><td>{{ s.state }}</td></tr>{% endfor %}</table></div>
+      </div>
+      <div class="panel"><div class="panel-title">Tracks</div>
+        <div class="table-wrap"><table><tr><th>ID</th><th>Type</th><th>Range</th><th>Status</th></tr>{% for t in section_data.tracks %}<tr><td>{{ t.id }}</td><td>{{ t.type }}</td><td>{{ t.range }}</td><td>{{ t.status }}</td></tr>{% endfor %}</table></div>
+      </div>
+      <div class="panel tactical"><div class="panel-title">Tactical Map</div><canvas id="tacticalMap" class="tactical-canvas" width="700" height="360" data-contacts='{{ data.tactical_map.contacts|tojson|safe }}' data-range="{{ data.tactical_map.range_nm }}"></canvas></div>
+    {% elif section_name == 'missile' %}
+      <div class="panel"><div class="panel-title">Operational Status</div>
+        <div class="info-row"><span>Operational State</span><strong>{{ section_data.operational_state }}</strong></div>
+        <div class="info-row"><span>Inventory</span><strong>{{ section_data.inventory }}</strong></div>
+        <div class="info-row"><span>Section State</span><strong>{{ section_data.section_state }}</strong></div>
+      </div>
+      <div class="panel"><div class="panel-title">Control Transfer</div>
+        <div class="info-row"><span>Control</span><strong>{{ section_data.control_transfer }}</strong></div>
+        <div class="info-row"><span>Confirmed</span><strong>{{ 'Yes' if section_data.confirm_control else 'No' }}</strong></div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="side-stack">
+    {% if can('create_report') %}
+    <div class="panel">
+      <div class="panel-title">New Report</div>
+      <form method="post" action="{{ url_for('new_report') }}" class="stack-form">
+        <input type="hidden" name="section_name" value="{{ section_name }}">
+        <label>Title</label>
+        <input name="title" placeholder="Report title" required>
+        <label>Status</label>
+        <select name="status">
+          <option>Open</option><option>Monitoring</option><option>Resolved</option><option>Critical</option>
+        </select>
+        <label>Content</label>
+        <textarea name="content" rows="4" placeholder="Write report..." required></textarea>
+        <button class="btn primary" type="submit">Save Report</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="panel">
+      <div class="panel-title">Recent Section Reports</div>
+      <div class="report-list">
+        {% for r in section_reports %}
+        <div class="list-row">
+          <div><div class="small">{{ r.created_at }} · {{ r.created_by }}</div><div>{{ r.title }}</div><div class="muted">{{ r.content }}</div></div>
+          <span class="tag">{{ r.status }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script>document.addEventListener('DOMContentLoaded',()=>{initSoundSystem(); startPolling(); startTacticalMap('tacticalMap');});</script>{% endblock %}

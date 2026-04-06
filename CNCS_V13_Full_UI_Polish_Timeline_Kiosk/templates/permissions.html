@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="topbar">
+  <div>
+    <div class="eyebrow">Role Access Matrix</div>
+    <h1>🛡️ Permissions & Rank Controls</h1>
+    <div class="muted">Edit permissions and accounts directly from the dashboard. Changes are saved in the database and apply on the next request.</div>
+  </div>
+  <div class="top-actions">
+    <a class="btn ghost" href="{{ url_for('index') }}">Back to Main</a>
+  </div>
+</header>
+
+<section class="two-col admin-layout">
+  <div class="panel">
+    <div class="panel-title">Role Permission Editor</div>
+    <div class="report-list admin-role-list">
+      {% for role, cfg in role_config.items() %}
+      <form method="post" action="{{ url_for('update_role', role_name=role) }}" class="role-editor-card">
+        <div class="role-editor-head">
+          <div>
+            <strong>{{ role }}</strong>
+            <div class="small">{{ cfg.description }}</div>
+          </div>
+          {% if can('manage_roles') %}<button class="btn primary slim" type="submit">Save Role</button>{% endif %}
+        </div>
+
+        <label>Description</label>
+        <input name="description" value="{{ cfg.description }}" {% if not can('manage_roles') %}disabled{% endif %}>
+
+        <div class="admin-grid-2">
+          <div>
+            <div class="mini-title">Sections</div>
+            <div class="check-grid">
+              {% for key, meta in all_sections.items() %}
+              <label class="check-item">
+                <input type="checkbox" name="sections" value="{{ key }}" {% if key in cfg.sections %}checked{% endif %} {% if not can('manage_roles') %}disabled{% endif %}>
+                <span>{{ meta.icon }} {{ meta.title }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div>
+            <div class="mini-title">Actions</div>
+            <div class="check-grid">
+              {% for action in all_actions %}
+              <label class="check-item">
+                <input type="checkbox" name="actions" value="{{ action }}" {% if action in cfg.actions %}checked{% endif %} {% if not can('manage_roles') %}disabled{% endif %}>
+                <span>{{ action }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="side-stack">
+    <div class="panel">
+      <div class="panel-title">Create User</div>
+      {% if can('manage_roles') %}
+      <form method="post" action="{{ url_for('create_user') }}" class="stack-form">
+        <label>Username</label>
+        <input name="username" placeholder="newuser" required>
+        <label>Display Name</label>
+        <input name="display_name" placeholder="Operator Name" required>
+        <label>Password</label>
+        <input name="password" placeholder="P252" required>
+        <label>Role</label>
+        <select name="role_name">
+          {% for role in role_config.keys() %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+        </select>
+        <button class="btn primary" type="submit">Create User</button>
+      </form>
+      {% else %}
+      <div class="muted">Only command-level accounts can create users.</div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">User Management</div>
+      <div class="report-list admin-user-list">
+        {% for username, user in users.items() %}
+        <form method="post" action="{{ url_for('update_user', username=username) }}" class="user-editor-card">
+          <div class="role-editor-head">
+            <div>
+              <strong>{{ username }}</strong>
+              <div class="small">Current role: {{ user.role }}</div>
+            </div>
+            <div class="row-actions">
+              {% if can('manage_roles') %}<button class="btn ghost slim" type="submit">Update</button>{% endif %}
+            </div>
+          </div>
+          <label>Display Name</label>
+          <input name="display_name" value="{{ user.display_name }}" {% if not can('manage_roles') %}disabled{% endif %}>
+          <label>Role</label>
+          <select name="role_name" {% if not can('manage_roles') %}disabled{% endif %}>
+            {% for role in role_config.keys() %}<option value="{{ role }}" {% if role == user.role %}selected{% endif %}>{{ role }}</option>{% endfor %}
+          </select>
+          <label>New Password</label>
+          <input name="password" placeholder="Leave blank to keep current" {% if not can('manage_roles') %}disabled{% endif %}>
+          <label class="check-item inline-check">
+            <input type="checkbox" name="is_active" {% if user.is_active %}checked{% endif %} {% if not can('manage_roles') %}disabled{% endif %}>
+            <span>Account Active</span>
+          </label>
+        </form>
+        {% if can('manage_roles') %}
+        <form method="post" action="{{ url_for('delete_user', username=username) }}" onsubmit="return confirm('Delete {{ username }}?');">
+          <button class="btn danger slim" type="submit">Delete {{ username }}</button>
+        </form>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

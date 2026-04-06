@@ -1,0 +1,78 @@
+
+{% extends "base.html" %}
+{% block content %}
+<header class="topbar">
+  <div>
+    <div class="eyebrow">Global Alerts Center</div>
+    <h1>🚨 System Alerts — Vessel {{ data.vessel }}</h1>
+  </div>
+  <div class="top-actions">
+    <a class="btn ghost" href="{{ url_for('report_pdf') }}">Export PDF</a>
+    <a class="btn ghost" href="{{ url_for('index') }}">Back to Main</a>
+  </div>
+</header>
+
+<section class="filters panel">
+  <a class="filter {% if severity=='all' %}active{% endif %}" href="{{ url_for('alerts_center', severity='all') }}">All</a>
+  <a class="filter {% if severity=='critical' %}active{% endif %}" href="{{ url_for('alerts_center', severity='critical') }}">Critical</a>
+  <a class="filter {% if severity=='warning' %}active{% endif %}" href="{{ url_for('alerts_center', severity='warning') }}">Warning</a>
+  <a class="filter {% if severity=='info' %}active{% endif %}" href="{{ url_for('alerts_center', severity='info') }}">Info</a>
+</section>
+
+<section class="two-col">
+  <div class="panel">
+    <div class="panel-title">Alert Queue</div>
+    <div class="alert-list">
+      {% for alert in alerts %}
+      <div class="alert-card {{ alert.severity }}">
+        <div>
+          <div class="small">{{ alert.source }} · {{ alert.created_by }} · {{ alert.created_at }}</div>
+          <div>{{ alert.message }}</div>
+          <div class="small">Status: {{ alert.status|default("open")|upper }}{% if alert.acknowledged_by %} · By {{ alert.acknowledged_by }} at {{ alert.acknowledged_at }}{% endif %}</div>
+        </div>
+        <div class="alert-actions">
+          <span class="tag">{{ alert.severity|upper }}</span>
+          {% if can('acknowledge_alert') and alert.status != 'resolved' %}<form method="post" action="{{ url_for('acknowledge_alert', alert_id=alert.id) }}"><button class="btn slim ghost" type="submit">Acknowledge</button></form>{% endif %}
+          {% if can('resolve_alert') and alert.status != 'resolved' %}<form method="post" action="{{ url_for('resolve_alert', alert_id=alert.id) }}"><button class="btn slim danger" type="submit">Resolve</button></form>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="side-stack">
+    {% if can('create_alert') %}
+    <div class="panel">
+      <div class="panel-title">Create Alert</div>
+      <form method="post" action="{{ url_for('new_alert') }}" class="stack-form">
+        <label>Source</label>
+        <select name="source">
+          {% for source in allowed_alert_sources %}<option>{{ source }}</option>{% endfor %}
+        </select>
+        <label>Severity</label>
+        <select name="severity">
+          <option value="critical">Critical</option>
+          <option value="warning" selected>Warning</option>
+          <option value="info">Info</option>
+        </select>
+        <label>Message</label>
+        <textarea name="message" rows="4" placeholder="Write alert..." required></textarea>
+        <button class="btn primary" type="submit">Submit Alert</button>
+      </form>
+    </div>
+    {% endif %}
+    <div class="panel">
+      <div class="panel-title">Audit Trail</div>
+      <div class="report-list">
+        {% for row in audit_rows %}
+        <div class="list-row">
+          <div><div class="small">{{ row.created_at }}</div><div>{{ row.actor }} · {{ row.action }}</div></div>
+          <span class="tag">{{ row.details }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}<script>document.addEventListener('DOMContentLoaded',()=>{initSoundSystem(); startPolling();});</script>{% endblock %}

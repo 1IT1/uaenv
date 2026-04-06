@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+{% block content %}
+{% set bridge = data.sections.bridge %}
+{% set comms = data.sections.communications %}
+{% set eng = data.sections.engineering %}
+{% set cic = data.sections.cic %}
+{% set gun = data.sections.gun %}
+{% set missile = data.sections.missile %}
+<header class="topbar hero hero-military military-frame">
+  <div>
+    <div class="eyebrow">{{ branding.organization }} · {{ settings.pdf_classification }} · {{ settings.tactical_sector_label }}</div>
+    <h1>⚓ Main Command — Vessel {{ data.vessel }}</h1>
+    <div class="muted">Mission {{ data.summary.mission_mode }} · Uptime {{ data.summary.uptime }} · Role {{ current_user.role }} · Owner {{ branding.brand_owner }}</div>
+    <div class="muted">{{ current_user.description }}</div>
+    <div class="muted">{{ settings.command_motto }}</div>
+  </div>
+  <div class="top-actions top-actions-ops">
+    <div class="chip {{ data.summary.threat_level|lower }}">Threat {{ data.summary.threat_level }}</div>
+    <div class="chip {% if emergency_mode %}high{% else %}good{% endif %}">Emergency {{ 'ON' if emergency_mode else 'OFF' }}</div>
+    <div class="chip">Watch {{ bridge.watch_shift }}</div>
+    <div class="chip">Sector {{ data.tactical_map.grid_label }}</div>
+    <div class="clock"><div class="small">SYSTEM TIME</div><div id="liveClock">{{ data.timestamp }}</div></div>
+  </div>
+</header>
+
+<section class="hero-grid v12-main-grid">
+  <div class="panel flagship command-hero-panel military-frame command-heavy-panel">
+    <div>
+      <div class="panel-title">Command Readiness Matrix</div>
+      <div class="stats-grid five sixup command-metric-grid">
+        <div class="stat-box emphasis"><span>System State</span><strong>{{ data.summary.system_state }}</strong></div>
+        <div class="stat-box"><span>Critical Alerts</span><strong>{{ data.summary.critical_alerts }}</strong></div>
+        <div class="stat-box"><span>Open Alerts</span><strong id="alertCount">{{ data.summary.alerts }}</strong></div>
+        <div class="stat-box"><span>Connected Sections</span><strong>{{ data.summary.connected_sections }}/6</strong></div>
+        <div class="stat-box"><span>Threat Score</span><strong>{{ data.summary.threat_score }}</strong></div>
+        <div class="stat-box"><span>Crew Ready</span><strong>{{ data.summary.crew_ready }}/{{ data.summary.crew_total }}</strong></div>
+      </div>
+    </div>
+
+    <div class="ops-strip-grid">
+      <div class="ops-tile">
+        <div class="small">Navigation Posture</div>
+        <strong>{{ bridge.navigation_status }}</strong>
+        <span>{{ bridge.observation_reports|length }} active bridge reports</span>
+      </div>
+      <div class="ops-tile">
+        <div class="small">Communications Net</div>
+        <strong>{{ comms.status }}</strong>
+        <span>{{ comms.signal }}% network integrity · {{ comms.link_states|length }} links</span>
+      </div>
+      <div class="ops-tile">
+        <div class="small">Engineering Control</div>
+        <strong>{{ eng.generator_status }}</strong>
+        <span>Fuel {{ eng.fuel }}% · Oil {{ eng.oil }}% · Water {{ eng.fresh_water }}%</span>
+      </div>
+      <div class="ops-tile hostile">
+        <div class="small">Weapons Posture</div>
+        <strong>{{ gun.status }} / {{ missile.section_state }}</strong>
+        <span>Gun {{ gun.ammo_count }} rnd · Missile {{ missile.inventory }} ready</span>
+      </div>
+    </div>
+
+    <div class="command-buttons heavy-buttons v13-quick-actions">
+      <a class="btn primary glow-hover" href="{{ url_for('alerts_center') }}">Open Alerts Center</a>
+      <a class="btn ghost" href="{{ url_for('crew_center') }}">Crew Readiness</a>
+      <a class="btn ghost" href="{{ url_for('simulation_center') }}">Simulation Mode</a>
+      <a class="btn ghost" href="{{ url_for('report_pdf') }}">Export Command PDF</a>
+      <button class="btn ghost" type="button" id="quickKioskBtn">Kiosk Display</button>
+      <button class="btn ghost" type="button" id="quickScrollTimeline">Command Timeline</button>
+      {% if can('toggle_emergency') %}
+      <form method="post" action="{{ url_for('toggle_emergency') }}">
+        <button class="btn danger" type="submit">{{ 'Clear' if emergency_mode else 'Activate' }} Emergency Mode</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="v13-actionbar military-frame">
+      <div class="actionbar-head">
+        <div>
+          <div class="panel-title">Quick Action Bar</div>
+          <div class="muted">Immediate command shortcuts for posture shift, response visibility, and display control.</div>
+        </div>
+        <div class="status-strip tight">
+          <span class="tag">DISPLAY READY</span>
+          <span class="tag">TIMELINE LIVE</span>
+          <span class="tag">KIOSK ENABLED</span>
+        </div>
+      </div>
+      <div class="v13-action-grid">
+        <a class="action-tile" href="{{ url_for('alerts_center') }}"><span>01</span><strong>Open Alerts</strong><small>Global incident queue and severity control.</small></a>
+        <a class="action-tile" href="{{ url_for('section', name='cic') if 'cic' in accessible_sections else url_for('index') }}"><span>02</span><strong>Open CIC Plot</strong><small>Direct jump to tactical picture and track state.</small></a>
+        <a class="action-tile" href="{{ url_for('crew_center') }}"><span>03</span><strong>Crew Status</strong><small>Watch sections, readiness, and shift posture.</small></a>
+        <a class="action-tile" href="{{ url_for('simulation_center') }}"><span>04</span><strong>Run Simulation</strong><small>Start drills, combat, or casualty mode.</small></a>
+        <button class="action-tile buttonish" type="button" id="actionToggleKiosk"><span>05</span><strong>Toggle Kiosk</strong><small>Switch to full-screen command presentation.</small></button>
+        <a class="action-tile" href="#commandTimeline"><span>06</span><strong>Open Timeline</strong><small>Jump to command actions and mission flow.</small></a>
+      </div>
+    </div>
+
+    <div class="command-lower-grid">
+      <div class="intel-stack-box">
+        <div class="panel-title">Immediate Action Notes</div>
+        <div class="report-list compact-list">
+          <div class="list-row"><div><div class="small">CIC TRACKS</div><div>{{ cic.tracks|length }} live tracks monitored</div></div><span class="tag">{{ data.summary.threat_level }}</span></div>
+          <div class="list-row"><div><div class="small">BRIDGE WATCH</div><div>{{ bridge.watch_shift }} · {{ bridge.bridge_ring }}</div></div><span class="tag">READY</span></div>
+          <div class="list-row"><div><div class="small">MISSILE CONTROL</div><div>{{ missile.control_transfer }}</div></div><span class="tag">SYNC</span></div>
+        </div>
+      </div>
+      <div class="intel-stack-box">
+        <div class="panel-title">Operational Doctrine</div>
+        <div class="doctrine-lines">
+          <div><span>Primary Net</span><strong>Internal Secure LAN</strong></div>
+          <div><span>Backup Net</span><strong>LoRa Tactical Relay</strong></div>
+          <div><span>Command Bias</span><strong>Track / Report / Hold</strong></div>
+          <div><span>Weapons Status</span><strong>Monitor & Ready</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel tactical tactical-wide tactical-map-panel military-frame">
+    <div class="command-stage-head">
+      <div>
+        <div class="panel-title">Advanced Tactical Map</div>
+        <div class="muted">Live multi-layer radar with tactical frame, motion trails, contact classes, and sector overlays.</div>
+      </div>
+      <div class="status-strip tight">
+        <span class="tag">RANGE {{ data.tactical_map.range_nm }} NM</span>
+        <span class="tag">{{ data.tactical_map.grid_label }}</span>
+        <span class="tag">{{ data.summary.surface_contacts }} CONTACTS</span>
+        <span class="tag">ENG {{ eng.engine_status }}</span>
+      </div>
+    </div>
+
+    <div class="map-shell-pro">
+      <div class="map-side-rail left">
+        <div class="rail-block">
+          <div class="small">CIC CORE</div>
+          <strong>{{ cic.status }}</strong>
+          <span>{{ cic.systems|length }} systems online</span>
+        </div>
+        <div class="rail-block">
+          <div class="small">SURFACE CONTACTS</div>
+          <strong>{{ data.summary.surface_contacts }}</strong>
+          <span>{{ data.summary.hostile_contacts }} hostile priority</span>
+        </div>
+        <div class="rail-block">
+          <div class="small">SIGNAL CONDITION</div>
+          <strong>{{ comms.signal }}%</strong>
+          <span>{{ comms.status }}</span>
+        </div>
+      </div>
+
+      <canvas id="tacticalMap" class="tactical-canvas large tactical-canvas-pro" width="1180" height="620" data-contacts='{{ data.tactical_map.contacts|tojson|safe }}' data-range="{{ data.tactical_map.range_nm }}"></canvas>
+
+      <div class="map-side-rail right">
+        <div class="rail-block critical">
+          <div class="small">PRIMARY TRACK</div>
+          <strong>{{ data.tactical_map.contacts[0].id if data.tactical_map.contacts else '—' }}</strong>
+          <span>{{ data.tactical_map.contacts[0].type if data.tactical_map.contacts else 'No track' }}</span>
+        </div>
+        <div class="rail-block">
+          <div class="small">WEAPON POSTURE</div>
+          <strong>{{ gun.mode }}</strong>
+          <span>Missile {{ missile.operational_state }}</span>
+        </div>
+        <div class="rail-block">
+          <div class="small">BRIDGE COURSE</div>
+          <strong>{{ bridge.navigation_status }}</strong>
+          <span>{{ bridge.communications_status }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="map-legend-row">
+      <div class="legend-pill"><span class="dot friendly"></span> Friendly</div>
+      <div class="legend-pill"><span class="dot unknown"></span> Unknown</div>
+      <div class="legend-pill"><span class="dot hostile"></span> Hostile</div>
+      <div class="legend-pill"><span class="dot track"></span> Motion trail</div>
+      <div class="legend-pill"><span class="dot sweep"></span> Active sweep</div>
+      <div class="legend-pill"><span class="dot sector"></span> Sector frame</div>
+    </div>
+
+    <div class="tactical-bottom-grid">
+      <div class="intel-stack-box compact-map-box">
+        <div class="panel-title">Contact Priority Feed</div>
+        <div class="report-list compact-list">
+          {% for c in data.tactical_map.contacts[:3] %}
+          <div class="list-row"><div><div class="small">{{ c.id }} · {{ c.type }}</div><div>Bearing {{ c.bearing }}° · {{ c.distance_nm }}nm · {{ c.speed_kt }}kt</div></div><span class="tag">{{ c.threat|upper }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="intel-stack-box compact-map-box">
+        <div class="panel-title">Simulation Status</div>
+        <div class="sim-banner {% if data.simulation.enabled %}active{% endif %}">
+          <div>
+            <div class="small">SIMULATION STATUS</div>
+            <strong id="simLabel">{{ data.simulation.label }}</strong>
+            <div class="muted" id="simMessage">{{ data.simulation.message }}</div>
+          </div>
+          <span class="tag">{{ "LIVE" if data.simulation.enabled else "STANDBY" }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel military-frame lower-command-panel">
+  <div class="section-title-row">
+    <div>
+      <div class="panel-title">Section Command Corridor</div>
+      <div class="muted">Every operational section condensed into command cards with immediate status and quick-action visibility.</div>
+    </div>
+    <div class="status-strip tight">
+      <span class="tag">6 SECTION VIEW</span>
+      <span class="tag">WATCH {{ bridge.watch_shift }}</span>
+      <span class="tag">ALERTS {{ data.summary.alerts }}</span>
+    </div>
+  </div>
+  <div class="section-cards heavy-cards-grid">
+    {% for sec in accessible_sections %}
+    {% set s = data.sections[sec] %}
+    <a href="{{ url_for('section', name=sec) }}" class="panel section-card military-frame glow-hover section-card-heavy">
+      <div class="section-head"><div class="icon">{{ section_meta[sec].icon }}</div><div><div class="small">SECTION</div><h3>{{ section_meta[sec].title }}</h3></div></div>
+      <div class="section-state">{{ s.status }}</div>
+      <div class="metric"><span>Primary</span><strong>{% if sec == 'communications' %}{{ s.signal }}% link{% elif sec == 'engineering' %}{{ s.engine_status }}{% elif sec == 'bridge' %}{{ s.navigation_status }}{% elif sec == 'cic' %}{{ s.tracks|length }} tracks{% elif sec == 'gun' %}{{ s.ammo_count }} rounds{% elif sec == 'missile' %}{{ s.inventory }} missiles{% endif %}</strong></div>
+      <div class="metric"><span>Secondary</span><strong>{% if sec == 'communications' %}{{ s.link_states|length }} paths{% elif sec == 'engineering' %}Fuel {{ s.fuel }}%{% elif sec == 'bridge' %}{{ s.communications_status }}{% elif sec == 'cic' %}{{ s.systems|length }} systems{% elif sec == 'gun' %}{{ s.mode }}{% elif sec == 'missile' %}{{ s.control_transfer }}{% endif %}</strong></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="command-grid command-grid-heavy">
+  <div class="side-stack">
+    <div class="panel military-frame">
+      <div class="panel-title">Global Alerts Snapshot</div>
+      <div class="alert-list">
+        {% for alert in data.alerts[:6] %}
+        <div class="alert-card {{ alert.severity }}">
+          <div><div class="small">{{ alert.source }} · {{ alert.created_at }}</div><div>{{ alert.message }}</div></div>
+          <span class="tag">{{ alert.severity|upper }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="side-stack">
+    <div class="panel military-frame">
+      <div class="panel-title">Crew Readiness</div>
+      <div class="report-list">
+        {% for member in data.crew[:8] %}
+        <div class="list-row"><div><div>{{ member.name }}</div><div class="small">{{ member.role }} · {{ section_meta[member.section].title }} · {{ member.shift }}</div></div><span class="tag">{{ member.status }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="side-stack">
+    <div class="panel military-frame">
+      <div class="panel-title">Recent Command Audit</div>
+      <div class="report-list">
+        {% for row in audit_rows %}
+        <div class="list-row"><div><div class="small">{{ row.created_at }}</div><div>{{ row.actor }} · {{ row.action }}</div></div><span class="tag">{{ row.details }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="panel military-frame">
+      <div class="panel-title">Latest Reports</div>
+      <div class="report-list">
+        {% for r in latest_reports %}
+        <div class="list-row"><div><div class="small">{{ r.section_name|upper }} · {{ r.created_at }}</div><div>{{ r.title }}</div></div><span class="tag">{{ r.status }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="command-grid command-grid-heavy v13-timeline-grid" id="commandTimeline">
+  <div class="panel military-frame timeline-panel">
+    <div class="section-title-row">
+      <div>
+        <div class="panel-title">Command Timeline</div>
+        <div class="muted">Merged mission flow from alerts, audits, and reports for one-command visibility.</div>
+      </div>
+      <div class="status-strip tight">
+        <span class="tag">LIVE FEED</span>
+        <span class="tag">AUDIT {{ audit_rows|length }}</span>
+        <span class="tag">REPORTS {{ latest_reports|length }}</span>
+      </div>
+    </div>
+    <div class="timeline-feed">
+      {% for row in audit_rows[:6] %}
+      <div class="timeline-item">
+        <div class="timeline-stem"></div>
+        <div class="timeline-point"></div>
+        <div class="timeline-card">
+          <div class="timeline-meta">{{ row.created_at }} · COMMAND AUDIT</div>
+          <div class="timeline-title">{{ row.actor }} · {{ row.action }}</div>
+          <div class="timeline-text">{{ row.details }}</div>
+        </div>
+      </div>
+      {% endfor %}
+      {% for r in latest_reports[:4] %}
+      <div class="timeline-item report">
+        <div class="timeline-stem"></div>
+        <div class="timeline-point"></div>
+        <div class="timeline-card">
+          <div class="timeline-meta">{{ r.created_at }} · {{ r.section_name|upper }} REPORT</div>
+          <div class="timeline-title">{{ r.title }}</div>
+          <div class="timeline-text">{{ r.content[:160] ~ ('...' if r.content|length > 160 else '') }}</div>
+        </div>
+      </div>
+      {% endfor %}
+      {% for alert in data.alerts[:4] %}
+      <div class="timeline-item {{ alert.severity }}">
+        <div class="timeline-stem"></div>
+        <div class="timeline-point"></div>
+        <div class="timeline-card">
+          <div class="timeline-meta">{{ alert.created_at }} · {{ alert.source|upper }} ALERT</div>
+          <div class="timeline-title">{{ alert.message }}</div>
+          <div class="timeline-text">Severity {{ alert.severity|upper }} · Status {{ alert.status|upper }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="side-stack">
+    <div class="panel military-frame timeline-side-panel">
+      <div class="panel-title">Mission Timer</div>
+      <div class="mission-timer-box">
+        <div class="small">COMMAND ELAPSED</div>
+        <div class="mission-timer" id="missionTimer">{{ data.summary.uptime }}</div>
+        <div class="muted">Continuous watch display for kiosk and command briefing mode.</div>
+      </div>
+    </div>
+    <div class="panel military-frame timeline-side-panel">
+      <div class="panel-title">Display Posture</div>
+      <div class="report-list compact-list">
+        <div class="list-row"><div><div class="small">LAYOUT</div><div>Heavy military command skin</div></div><span class="tag">ACTIVE</span></div>
+        <div class="list-row"><div><div class="small">KIOSK MODE</div><div>Full-screen command display available</div></div><span class="tag" id="timelineKioskBadge">READY</span></div>
+        <div class="list-row"><div><div class="small">TIMELINE FEED</div><div>Merged alerts, audits, and reports</div></div><span class="tag">SYNC</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  startPolling();
+  startTacticalMap('tacticalMap', {advanced: true, cinematic: true, heavy: true});
+  initSoundSystem();
+  initKioskMode();
+  initCommandEnhancements();
+});
+</script>
+{% endblock %}
